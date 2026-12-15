@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>หมูกระทะสั่งชุด & ระบบแอดมิน (Firebase Real-time)</title>
+  <style>
+    :root {
+      --bg: #fffaf5;
+      --card: #ffffff;
+      --primary: #ea580c;
+      --primary-dark: #c2410c;
+      --accent: #f59e0b;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #fed7aa;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 88px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: linear-gradient(135deg, #ea580c, #f97316);
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+    }
+    .brand-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sync-badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      font-weight: 600;
+    }
+    .brand-sub {
+      font-size: 0.8rem;
+      opacity: 0.92;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+
+    .btn-admin {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      padding: 8px 14px;
+      font-size: 0.88rem;
+    }
+    .btn-admin:hover { background: rgba(255, 255, 255, 0.28); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-secondary {
+      background: #ffedd5;
+      color: var(--primary-dark);
+      padding: 8px 12px;
+      font-size: 0.88rem;
+    }
+    .btn-secondary:hover { background: #fed7aa; }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #fff;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .table-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .table-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .table-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #fff7ed;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .table-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 18px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .price {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .card-actions button { flex: 1; }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.07);
+      z-index: 25;
+    }
+    .bottom-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Admin Dashboard */
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .admin-table-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+    }
+    .admin-table-card.busy {
+      border-color: var(--primary);
+      background: #fff7ed;
+    }
+    .admin-table-card.selected {
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.25);
+    }
+
+    .order-item {
+      background: #fffaf5;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .addon-tag {
+      display: inline-block;
+      background: #ffedd5;
+      color: var(--primary-dark);
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin: 3px 4px 0 0;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px dashed #f3f4f6;
+      font-size: 0.92rem;
+    }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      margin-top: 6px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-title">
+        <span>🔥 หมูกระทะสั่งชุด</span>
+        <span id="syncBadge" class="sync-badge">กำลังเชื่อม Firebase...</span>
+      </div>
+      <div class="brand-sub" id="modeSubtitle">สั่งชุดหมูกระทะ & เพิ่มวัตถุดิบได้ทันที</div>
+    </div>
+    <div class="header-actions">
+      <button id="openAdminBtn" class="btn-admin">แอดมิน</button>
+      <button id="exitAdminBtn" class="btn-admin hidden">กลับหน้าลูกค้า</button>
+    </div>
+  </header>
+
+  <!-- ==================== ฝั่งลูกค้า ==================== -->
+  <main id="customerView" class="container">
+    <div class="table-bar">
+      <div>
+        <strong>เลือกโต๊ะที่นั่ง:</strong>
+        <span id="currentTableLabel" style="color: var(--primary); font-weight: 700;">โต๊ะ 1</span>
+      </div>
+      <div id="tablePills" class="table-pills"></div>
+    </div>
+
+    <div class="section-title">
+      <span>ชุดหมูกระทะ (เลือกจัดชุดและเพิ่มเมนูได้)</span>
+      <button id="viewBillBtn" class="btn-secondary">ดูบิลโต๊ะนี้ (<span id="billCountBadge">0</span>)</button>
+    </div>
+
+    <div id="setsGrid" class="sets-grid"></div>
+  </main>
+
+  <div id="customerBottomBar" class="bottom-bar">
+    <div class="bottom-inner">
+      <div>
+        <div style="font-size: 0.82rem; color: var(--muted);">
+          ตะกร้าปัจจุบัน (<span id="cartItemCount">0</span> รายการ)
+        </div>
+        <div style="font-size: 1.1rem; font-weight: 800; color: var(--primary);">
+          ยอดรวม <span id="cartTotalPrice">0</span> บาท
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button id="openCartBtn" class="btn-secondary">ดูตะกร้า</button>
+        <button id="submitOrderBtn" class="btn-primary">ส่งออเดอร์เข้าครัว</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ฝั่งแอดมิน ==================== -->
+  <section id="adminView" class="container hidden">
+    <div class="section-title">
+      <span>จัดการโต๊ะทั้งหมด (Real-time)</span>
+      <span id="adminTotalSales" style="color: var(--success);">ยอดโต๊ะที่เปิดอยู่: 0 บาท</span>
+    </div>
+
+    <div id="adminTablesGrid" class="admin-grid"></div>
+
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <div>
+          <h3 id="selectedAdminTableTitle">รายละเอียด โต๊ะ 1</h3>
+          <p class="desc" id="selectedAdminTableStatus">สถานะ: ว่าง</p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button id="copyTableLinkBtn" class="btn-secondary">คัดลอกลิงก์โต๊ะนี้</button>
+          <button id="checkoutTableBtn" class="btn-success">เช็คบิล / เคลียร์โต๊ะ</button>
+        </div>
+      </div>
+      <div id="adminTableOrders" style="margin-top: 12px;"></div>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL: ล็อกอินแอดมิน ==================== -->
+  <div id="loginModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>เข้าสู่ระบบแอดมิน</h3>
+        <button onclick="closeModal('loginModal')" class="btn-secondary">ปิด</button>
+      </div>
+      <form id="loginForm">
+        <label style="font-size: 0.88rem; font-weight: 600;">ชื่อผู้ใช้ (ทดสอบ: admin01)</label>
+        <input type="text" id="adminUserInput" placeholder="admin01" required />
+        <label style="display: block; margin-top: 12px; font-size: 0.88rem; font-weight: 600;">รหัสผ่าน (ทดสอบ: 1234)</label>
+        <input type="password" id="adminPassInput" placeholder="1234" required />
+        <p id="loginError" style="color: var(--danger); font-size: 0.85rem; margin-top: 8px;"></p>
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: 14px;">เข้าสู่ระบบ</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: จัดชุด & เพิ่มวัตถุดิบ ==================== -->
+  <div id="customizeModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="customizeTitle">จัดชุดหมูกระทะ</h3>
+        <button onclick="closeModal('customizeModal')" class="btn-secondary">ปิด</button>
+      </div>
+      <p id="customizeDesc" class="desc" style="margin-bottom: 12px;"></p>
+
+      <strong>เลือกน้ำซุป:</strong>
+      <div id="soupOptions" style="margin: 6px 0 14px;"></div>
+
+      <strong>เพิ่มวัตถุดิบในชุด:</strong>
+      <div id="addonOptions" style="margin: 6px 0 14px;"></div>
+
+      <label style="font-size: 0.88rem; font-weight: 600;">หมายเหตุเพิ่มเติม (เช่น ไม่เอาผักชี, แยกน้ำจิ้ม)</label>
+      <input type="text" id="orderNoteInput" placeholder="พิมพ์หมายเหตุ..." />
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px;">
+        <div>
+          <div style="font-size: 0.8rem; color: var(--muted);">ราคาชุดนี้</div>
+          <div id="customizePricePreview" class="price">0 บาท</div>
+        </div>
+        <button id="confirmAddToCartBtn" class="btn-primary">เพิ่มลงตะกร้า</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ตะกร้า / บิล ==================== -->
+  <div id="infoModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="infoModalTitle">รายการ</h3>
+        <button onclick="closeModal('infoModal')" class="btn-secondary">ปิด</button>
+      </div>
+      <div id="infoModalBody"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue, update } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-database.js";
+
+    // =========================================================================
+    // 1. ตั้งค่า Firebase Config ของโปรเจกต์ ougs123-2eeda
+    // *หมายเหตุ: หากยังไม่ได้สร้าง Realtime Database ใน Firebase Console
+    //  ให้ไปที่ Build > Realtime Database แล้วสร้างฐานข้อมูล และใส่ databaseURL ด้านล่าง
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDV8CO9qv_1YeEAGJip4oMQQj8M1A7QB_c",
+      authDomain: "ougs123-2eeda.firebaseapp.com",
+      databaseURL: "https://ougs123-2eeda-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "ougs123-2eeda",
+      storageBucket: "ougs123-2eeda.firebasestorage.app",
+      messagingSenderId: "944318546321",
+      appId: "1:944318546321:web:32d191209464a71e999a30",
+      measurementId: "G-S737N54PJC"
+    };
+
+    const TABLE_COUNT = 8;
+    const SETS = [
+      { id: "set-120", name: "ชุดเริ่มต้น 120.-", price: 120, desc: "หมูสไลซ์ + สามชั้น + ชุดผักรวม + วุ้นเส้น" },
+      { id: "set-199", name: "ชุดอิ่มจุใจ 199.-", price: 199, desc: "หมูสไลซ์ + สามชั้น + หมูนุ่ม + กุ้งสด + ชุดผักรวม" },
+      { id: "set-299", name: "ชุดครอบครัว 299.-", price: 299, desc: "หมูครบเซ็ต + สามชั้นสไลซ์ + กุ้งสด + ปลาหมึก + ชุดผักใหญ่" }
+    ];
+    const SOUPS = ["ซุปใสกลมกล่อม", "ซุปหมาล่า", "ซุปดำน้ำซุปชาบู"];
+    const ADDONS = [
+      { name: "หมูสามชั้นสไลซ์", price: 35 },
+      { name: "กุ้งสด", price: 45 },
+      { name: "ชีสยืด", price: 29 },
+      { name: "ชุดผักรวมเพิ่ม", price: 20 }
+    ];
+
+    // อ่านค่า ?table= จาก URL หากลูกค้าสแกนลิงก์เฉพาะโต๊ะ
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialTable = Math.min(TABLE_COUNT, Math.max(1, Number(urlParams.get("table")) || 1));
+
+    let currentTable = initialTable;
+    let selectedAdminTable = 1;
+    let isAdminLoggedIn = false;
+    let cart = [];
+    let tablesState = {};
+    let customizingSet = null;
+    let db = null;
+    let useCloud = false;
+
+    const LOCAL_KEY = "mookata_tables_v1";
+
+    function loadLocalTables() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveLocalTables(data) {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
+      tablesState = data;
+      renderAll();
+    }
+
+    async function persistTableOrder(tableNum, payload) {
+      const next = { ...tablesState, [tableNum]: payload };
+      if (useCloud && db) {
+        try {
+          await set(ref(db, `mookata/tables/${tableNum}`), payload);
+          return;
+        } catch (err) {
+          console.warn("Firebase write fallback to localStorage:", err);
+        }
+      }
+      saveLocalTables(next);
+    }
+
+    async function clearTableInStore(tableNum) {
+      const next = { ...tablesState };
+      delete next[tableNum];
+      if (useCloud && db) {
+        try {
+          await set(ref(db, `mookata/tables/${tableNum}`), null);
+          return;
+        } catch (err) {
+          console.warn("Firebase clear fallback to localStorage:", err);
+        }
+      }
+      saveLocalTables(next);
+    }
+
+    function initFirebaseSync() {
+      const badge = document.getElementById("syncBadge");
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        const tablesRef = ref(db, "mookata/tables");
+
+        onValue(
+          tablesRef,
+          (snapshot) => {
+            useCloud = true;
+            badge.textContent = "Firebase Real-time เชื่อมต่อแล้ว";
+            tablesState = snapshot.val() || {};
+            renderAll();
+          },
+          (error) => {
+            console.warn("Realtime DB listener error:", error);
+            useCloud = false;
+            badge.textContent = "โหมดออฟไลน์/สำรอง (ตรวจ Rules/DatabaseURL)";
+            tablesState = loadLocalTables();
+            renderAll();
+          }
+        );
+      } catch (e) {
+        console.warn("Firebase init error:", e);
+        useCloud = false;
+        badge.textContent = "โหมดสำรองในเครื่อง";
+        tablesState = loadLocalTables();
+        renderAll();
+      }
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderTablePills() {
+      const container = document.getElementById("tablePills");
+      container.innerHTML = "";
+      for (let i = 1; i <= TABLE_COUNT; i++) {
+        const btn = document.createElement("button");
+        btn.className = `table-pill ${i === currentTable ? "active" : ""}`;
+        const hasOrder = Boolean(tablesState[i]?.orders?.length);
+        btn.textContent = `โต๊ะ ${i}${hasOrder ? " • มีบิล" : ""}`;
+        btn.onclick = () => {
+          currentTable = i;
+          renderTablePills();
+          renderCustomerSummary();
+        };
+        container.appendChild(btn);
+      }
+      document.getElementById("currentTableLabel").textContent = `โต๊ะ ${currentTable}`;
+    }
+
+    function renderSetsGrid() {
+      const grid = document.getElementById("setsGrid");
+      grid.innerHTML = SETS.map(
+        (s) => `
+        <div class="card">
+          <div>
+            <h3>${s.name}</h3>
+            <p class="desc">${s.desc}</p>
+          </div>
+          <div>
+            <div class="price" style="margin-bottom: 10px;">${s.price} บาท</div>
+            <div class="card-actions">
+              <button class="btn-secondary" onclick="window.openCustomize('${s.id}')">จัดชุด / เพิ่มเมนู</button>
+              <button class="btn-primary" onclick="window.quickAddSet('${s.id}')">สั่งเลย</button>
+            </div>
+          </div>
+        </div>
+      `
+      ).join("");
+    }
+
+    function calcItemTotal(item) {
+      const addonsSum = (item.addons || []).reduce((sum, a) => sum + a.price, 0);
+      return (item.basePrice + addonsSum) * (item.qty || 1);
+    }
+
+    function renderCustomerSummary() {
+      const cartCount = cart.reduce((sum, item) => sum + (item.qty || 1), 0);
+      const cartTotal = cart.reduce((sum, item) => sum + calcItemTotal(item), 0);
+      document.getElementById("cartItemCount").textContent = cartCount;
+      document.getElementById("cartTotalPrice").textContent = cartTotal.toLocaleString();
+
+      const tableOrders = tablesState[currentTable]?.orders || [];
+      const orderedCount = tableOrders.reduce((sum, o) => sum + (o.qty || 1), 0);
+      document.getElementById("billCountBadge").textContent = orderedCount;
+    }
+
+    function renderAdminView() {
+      if (!isAdminLoggedIn) return;
+      const grid = document.getElementById("adminTablesGrid");
+      let activeSum = 0;
+
+      grid.innerHTML = "";
+      for (let i = 1; i <= TABLE_COUNT; i++) {
+        const tData = tablesState[i];
+        const orders = tData?.orders || [];
+        const total = orders.reduce((s, o) => s + calcItemTotal(o), 0);
+        if (orders.length > 0) activeSum += total;
+
+        const card = document.createElement("div");
+        card.className = `admin-table-card ${orders.length > 0 ? "busy" : ""} ${i === selectedAdminTable ? "selected" : ""}`;
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>โต๊ะ ${i}</strong>
+            <span style="font-size:0.78rem; color:${orders.length > 0 ? "var(--primary)" : "var(--muted)"};">
+              ${orders.length > 0 ? "กำลังใช้งาน" : "ว่าง"}
+            </span>
+          </div>
+          <div style="font-size:1.05rem; font-weight:800; margin-top:8px;">
+            ${total.toLocaleString()} บาท
+          </div>
+          <div style="font-size:0.78rem; color:var(--muted);">${orders.length} รายการที่สั่ง</div>
+        `;
+        card.onclick = () => {
+          selectedAdminTable = i;
+          renderAdminView();
+        };
+        grid.appendChild(card);
+      }
+
+      document.getElementById("adminTotalSales").textContent = `ยอดโต๊ะที่เปิดอยู่: ${activeSum.toLocaleString()} บาท`;
+
+      const currentOrders = tablesState[selectedAdminTable]?.orders || [];
+      const tableTotal = currentOrders.reduce((s, o) => s + calcItemTotal(o), 0);
+      document.getElementById("selectedAdminTableTitle").textContent =
+        `รายละเอียด โต๊ะ ${selectedAdminTable} (${tableTotal.toLocaleString()} บาท)`;
+      document.getElementById("selectedAdminTableStatus").textContent =
+        currentOrders.length > 0 ? "สถานะ: มีรายการสั่งอาหาร" : "สถานะ: โต๊ะว่าง";
+
+      const ordersContainer = document.getElementById("adminTableOrders");
+      if (currentOrders.length === 0) {
+        ordersContainer.innerHTML = `<p class="desc">ยังไม่มีรายการสั่งอาหารสำหรับโต๊ะนี้</p>`;
+      } else {
+        ordersContainer.innerHTML = currentOrders
+          .map(
+            (o) => `
+          <div class="order-item">
+            <div style="display:flex; justify-content:space-between; font-weight:700;">
+              <span>${o.name} × ${o.qty || 1}</span>
+              <span style="color:var(--primary);">${calcItemTotal(o).toLocaleString()} บาท</span>
+            </div>
+            <div style="font-size:0.84rem; color:var(--muted); margin-top:4px;">
+              น้ำซุป: ${o.soup || "ซุปใสกลมกล่อม"}
+              ${o.note ? ` • หมายเหตุ: "${o.note}"` : ""}
+            </div>
+            ${
+              o.addons?.length
+                ? `<div>${o.addons.map((a) => `<span class="addon-tag">+ ${a.name} (${a.price}.-)</span>`).join("")}</div>`
+                : ""
+            }
+          </div>
+        `
+          )
+          .join("");
+      }
+    }
+
+    function renderAll() {
+      renderTablePills();
+      renderCustomerSummary();
+      renderAdminView();
+    }
+
+    // ==================== CUSTOMIZE & CART ====================
+    window.quickAddSet = function (setId) {
+      const s = SETS.find((x) => x.id === setId);
+      if (!s) return;
+      cart.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: s.name,
+        basePrice: s.price,
+        soup: SOUPS[0],
+        addons: [],
+        note: "",
+        qty: 1
+      });
+      renderCustomerSummary();
+    };
+
+    window.openCustomize = function (setId) {
+      const s = SETS.find((x) => x.id === setId);
+      if (!s) return;
+      customizingSet = s;
+      document.getElementById("customizeTitle").textContent = `จัดชุด: ${s.name}`;
+      document.getElementById("customizeDesc").textContent = s.desc;
+      document.getElementById("orderNoteInput").value = "";
+
+      document.getElementById("soupOptions").innerHTML = SOUPS.map(
+        (soup, idx) => `
+        <label class="option-row">
+          <span>${soup}</span>
+          <input type="radio" name="soupChoice" value="${soup}" ${idx === 0 ? "checked" : ""} onchange="window.updateCustomizePreview()" />
+        </label>
+      `
+      ).join("");
+
+      document.getElementById("addonOptions").innerHTML = ADDONS.map(
+        (addon, idx) => `
+        <label class="option-row">
+          <span>${addon.name} (+${addon.price} บาท)</span>
+          <input type="checkbox" class="addonCheck" data-idx="${idx}" onchange="window.updateCustomizePreview()" />
+        </label>
+      `
+      ).join("");
+
+      window.updateCustomizePreview();
+      openModal("customizeModal");
+    };
+
+    window.updateCustomizePreview = function () {
+      if (!customizingSet) return;
+      let total = customizingSet.price;
+      document.querySelectorAll(".addonCheck:checked").forEach((cb) => {
+        total += ADDONS[Number(cb.dataset.idx)].price;
+      });
+      document.getElementById("customizePricePreview").textContent = `${total.toLocaleString()} บาท`;
+    };
+
+    document.getElementById("confirmAddToCartBtn").onclick = () => {
+      if (!customizingSet) return;
+      const selectedSoup = document.querySelector('input[name="soupChoice"]:checked')?.value || SOUPS[0];
+      const selectedAddons = [];
+      document.querySelectorAll(".addonCheck:checked").forEach((cb) => {
+        selectedAddons.push(ADDONS[Number(cb.dataset.idx)]);
+      });
+      const note = document.getElementById("orderNoteInput").value.trim();
+
+      cart.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: customizingSet.name,
+        basePrice: customizingSet.price,
+        soup: selectedSoup,
+        addons: selectedAddons,
+        note,
+        qty: 1
+      });
+
+      closeModal("customizeModal");
+      renderCustomerSummary();
+    };
+
+    document.getElementById("submitOrderBtn").onclick = async () => {
+      if (cart.length === 0) {
+        alert("กรุณาเลือกชุดหมูกระทะลงตะกร้าก่อนส่งออเดอร์ครับ");
+        return;
+      }
+      const existing = tablesState[currentTable]?.orders || [];
+      const mergedOrders = [...existing, ...cart];
+
+      await persistTableOrder(currentTable, {
+        table: currentTable,
+        orders: mergedOrders,
+        updatedAt: Date.now()
+      });
+
+      cart = [];
+      renderCustomerSummary();
+      alert(`ส่งออเดอร์โต๊ะ ${currentTable} เรียบร้อยแล้วครับ`);
+    };
+
+    // ==================== MODALS & ADMIN ====================
+    window.openModal = (id) => document.getElementById(id).classList.add("open");
+    window.closeModal = (id) => document.getElementById(id).classList.remove("open");
+
+    document.getElementById("openCartBtn").onclick = () => {
+      document.getElementById("infoModalTitle").textContent = `ตะกร้าของ โต๊ะ ${currentTable}`;
+      if (cart.length === 0) {
+        document.getElementById("infoModalBody").innerHTML = `<p class="desc">ยังไม่มีรายการในตะกร้า</p>`;
+      } else {
+        const sum = cart.reduce((acc, item) => acc + calcItemTotal(item), 0);
+        document.getElementById("infoModalBody").innerHTML =
+          cart
+            .map(
+              (item, idx) => `
+            <div class="order-item">
+              <div style="display:flex; justify-content:space-between; font-weight:700;">
+                <span>${item.name}</span>
+                <span>${calcItemTotal(item).toLocaleString()} บาท</span>
+              </div>
+              <div style="font-size:0.84rem; color:var(--muted);">ซุป: ${item.soup}${item.note ? ` • ${item.note}` : ""}</div>
+              ${item.addons.map((a) => `<span class="addon-tag">+ ${a.name} (${a.price}.-)</span>`).join("")}
+              <div style="margin-top:8px;">
+                <button class="btn-danger" onclick="window.removeCartItem(${idx})">ลบรายการ</button>
+              </div>
+            </div>
+          `
+            )
+            .join("") +
+          `<div style="font-weight:800; font-size:1.05rem; text-align:right; margin-top:10px;">รวม ${sum.toLocaleString()} บาท</div>`;
+      }
+      openModal("infoModal");
+    };
+
+    window.removeCartItem = (idx) => {
+      cart.splice(idx, 1);
+      renderCustomerSummary();
+      document.getElementById("openCartBtn").click();
+    };
+
+    document.getElementById("viewBillBtn").onclick = () => {
+      const orders = tablesState[currentTable]?.orders || [];
+      document.getElementById("infoModalTitle").textContent = `บิลที่สั่งไปแล้ว — โต๊ะ ${currentTable}`;
+      if (orders.length === 0) {
+        document.getElementById("infoModalBody").innerHTML = `<p class="desc">โต๊ะนี้ยังไม่มีรายการที่ส่งเข้าครัว</p>`;
+      } else {
+        const total = orders.reduce((s, o) => s + calcItemTotal(o), 0);
+        document.getElementById("infoModalBody").innerHTML =
+          orders
+            .map(
+              (o) => `
+            <div class="order-item">
+              <div style="display:flex; justify-content:space-between; font-weight:700;">
+                <span>${o.name}</span>
+                <span>${calcItemTotal(o).toLocaleString()} บาท</span>
+              </div>
+              <div style="font-size:0.84rem; color:var(--muted);">ซุป: ${o.soup}${o.note ? ` • ${o.note}` : ""}</div>
+              ${(o.addons || []).map((a) => `<span class="addon-tag">+ ${a.name} (${a.price}.-)</span>`).join("")}
+            </div>
+          `
+            )
+            .join("") +
+          `<div style="font-weight:800; font-size:1.1rem; color:var(--primary); text-align:right; margin-top:10px;">ยอดรวมทั้งหมด ${total.toLocaleString()} บาท</div>`;
+      }
+      openModal("infoModal");
+    };
+
+    document.getElementById("openAdminBtn").onclick = () => {
+      if (isAdminLoggedIn) {
+        switchToAdmin();
+      } else {
+        document.getElementById("loginError").textContent = "";
+        openModal("loginModal");
+      }
+    };
+
+    document.getElementById("loginForm").onsubmit = (e) => {
+      e.preventDefault();
+      const u = document.getElementById("adminUserInput").value.trim();
+      const p = document.getElementById("adminPassInput").value.trim();
+      if (u === "admin01" && p === "1234") {
+        isAdminLoggedIn = true;
+        closeModal("loginModal");
+        switchToAdmin();
+      } else {
+        document.getElementById("loginError").textContent = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง (ทดสอบ: admin01 / 1234)";
+      }
+    };
+
+    function switchToAdmin() {
+      document.getElementById("customerView").classList.add("hidden");
+      document.getElementById("customerBottomBar").classList.add("hidden");
+      document.getElementById("adminView").classList.remove("hidden");
+      document.getElementById("openAdminBtn").classList.add("hidden");
+      document.getElementById("exitAdminBtn").classList.remove("hidden");
+      document.getElementById("modeSubtitle").textContent = "โหมดแอดมิน — จัดการโต๊ะและเช็คบิล";
+      renderAdminView();
+    }
+
+    document.getElementById("exitAdminBtn").onclick = () => {
+      document.getElementById("adminView").classList.add("hidden");
+      document.getElementById("customerView").classList.remove("hidden");
+      document.getElementById("customerBottomBar").classList.remove("hidden");
+      document.getElementById("exitAdminBtn").classList.add("hidden");
+      document.getElementById("openAdminBtn").classList.remove("hidden");
+      document.getElementById("modeSubtitle").textContent = "สั่งชุดหมูกระทะ & เพิ่มวัตถุดิบได้ทันที";
+    };
+
+    document.getElementById("checkoutTableBtn").onclick = async () => {
+      const orders = tablesState[selectedAdminTable]?.orders || [];
+      if (orders.length === 0) {
+        alert("โต๊ะนี้ไม่มีรายการค้างชำระครับ");
+        return;
+      }
+      const total = orders.reduce((s, o) => s + calcItemTotal(o), 0);
+      if (confirm(`ยืนยันเช็คบิล โต๊ะ ${selectedAdminTable} ยอดรวม ${total.toLocaleString()} บาท และเคลียร์โต๊ะใช่หรือไม่?`)) {
+        await clearTableInStore(selectedAdminTable);
+        alert(`เช็คบิล โต๊ะ ${selectedAdminTable} เรียบร้อยแล้วครับ`);
+      }
+    };
+
+    document.getElementById("copyTableLinkBtn").onclick = () => {
+      const baseUrl = window.location.href.split("?")[0];
+      const tableUrl = `${baseUrl}?table=${selectedAdminTable}`;
+      navigator.clipboard?.writeText(tableUrl).catch(() => {});
+      alert(`ลิงก์สำหรับ โต๊ะ ${selectedAdminTable}:\n${tableUrl}`);
+    };
+
+    // เริ่มต้นระบบ
+    renderSetsGrid();
+    initFirebaseSync();
+    renderAll();
+  </script>
+</body>
+</html>
